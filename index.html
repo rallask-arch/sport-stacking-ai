@@ -1,138 +1,214 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>스포츠스태킹 AI 코치</title>
 <style>
-:root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#182238;background:#f3f5fa}
-*{box-sizing:border-box}body{margin:0;padding:16px}.app{max-width:780px;margin:auto}
-h1{font-size:25px;margin:8px 0}.muted{color:#68748a;font-size:13px;line-height:1.55}
-.card{background:#fff;border:1px solid #e0e6f0;border-radius:16px;padding:16px;margin:13px 0;box-shadow:0 3px 14px #20305008}
-label{font-weight:700;display:block;margin:0 0 8px}select,button{font:inherit}
-select{width:100%;padding:12px;border:1px solid #cbd4e2;border-radius:10px;background:white}
-video{width:100%;background:#101827;border-radius:12px;max-height:430px;object-fit:contain}
-.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-button{border:0;border-radius:11px;padding:12px 15px;font-weight:700;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#254a9b;color:white}.soft{background:#eaf0fa;color:#20365e}.danger{background:#fbe9e9;color:#9b2727}
-.time{font-size:clamp(42px,10vw,66px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:7px 0}
-.status{text-align:center;font-weight:700;color:#31518e}
-.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#edf2fb;color:#294779;font-size:12px;font-weight:700}
-.warn{background:#fff6df;border:1px solid #f0d99a;padding:12px;border-radius:11px;color:#6e5315;font-size:13px;line-height:1.55}
-.result{background:#f5f7fb;border-radius:12px;padding:14px;line-height:1.65;white-space:pre-wrap}
-.small{font-size:12px;color:#6c768a;line-height:1.5}
-ul{padding-left:20px}li{margin:5px 0}
-</style></head>
-<body><main class="app">
-<h1>스포츠스태킹 AI 코치</h1>
-<p class="muted">종목을 선택하고 카메라로 연습을 촬영하세요. 경기 후 영상과 기록을 바탕으로 코칭 결과를 보여주는 앱의 개발용 프로토타입입니다.</p>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;background:#101827;color:white;
+ font-family:Arial,sans-serif;text-align:center
+}
+h1{color:#70d6ff}
+.panel{
+ background:#1e293b;padding:16px;margin:12px 0;
+ border-radius:15px
+}
+button,select{
+ padding:13px;margin:5px;border:0;border-radius:9px;
+ font-size:16px
+}
+button{background:#38bdf8;color:#071827;font-weight:bold}
+.stop{background:#fb7185}
+video{
+ width:100%;max-width:650px;background:#000;
+ border-radius:12px;transform:scaleX(-1)
+}
+#time{font-size:42px;color:#facc15;font-weight:bold}
+small{color:#cbd5e1}
+</style>
+</head>
+<body>
 
-<section class="card">
-<label for="event">1. 경기 종목</label>
-<select id="event"><option>3-3-3</option><option selected>3-6-3</option><option>사이클</option></select>
-<p class="small" id="rule">3-6-3 종목을 선택했습니다. 실제 종목별 종료 판정은 컵 배열 인식 AI가 연결되어야 작동합니다.</p>
-</section>
+<h1>🏆 스포츠스태킹 AI 코치</h1>
 
-<section class="card">
-<label>2. 카메라 촬영</label>
-<video id="live" autoplay playsinline muted></video>
-<div class="row">
-<button class="primary" id="camera">카메라 연결</button>
-<button class="soft" id="cameraOff" disabled>카메라 끄기</button>
+<div class="panel">
+<h3>경기 종목 선택</h3>
+<select id="event">
+<option value="3-3-3">3-3-3</option>
+<option value="3-6-3">3-6-3</option>
+<option value="Cycle">사이클</option>
+</select>
 </div>
-<p class="small">태블릿을 고정하고 정면에서 양손과 컵 전체가 보이도록 촬영하세요. HTTPS로 열린 Chrome에서 카메라 권한을 허용해야 합니다.</p>
-</section>
 
-<section class="card">
-<label>3. 측정 및 녹화</label>
-<div class="time" id="clock">0.000</div>
-<div class="status" id="status">카메라를 연결하세요</div>
-<div class="row">
-<button class="primary" id="arm" disabled>측정 대기 시작</button>
-<button class="soft" id="reset">초기화</button>
+<div class="panel">
+<h3>전면 카메라</h3>
+<video id="camera" autoplay muted playsinline></video>
+<br>
+<button onclick="connectCamera()">카메라 연결</button>
+<button onclick="disconnectCamera()">카메라 종료</button>
 </div>
-<p class="small">개발용 임시 동작: 영상의 움직임이 시작되면 측정을 시작하고, 움직임이 잠시 멈추면 측정을 끝냅니다. 아직 첫 컵 접촉이나 종목별 마지막 배열을 인식하는 기능은 아닙니다.</p>
-</section>
 
-<section class="card">
-<label>4. 경기 후 AI 코치</label>
-<video id="replay" controls playsinline hidden></video>
-<div id="feedback" class="result">경기를 완료하면 영상 검토 영역과 코칭 피드백이 여기에 표시됩니다.</div>
-<div class="row">
-<button class="primary" id="speak" disabled>피드백 음성 듣기</button>
-<button class="soft" id="again" disabled>다시 촬영하기</button>
+<div class="panel">
+<h3>경기 기록</h3>
+<div id="time">0.000초</div>
+<button onclick="startTimer()">시작</button>
+<button class="stop" onclick="stopTimer()">종료</button>
+<button onclick="resetTimer()">초기화</button>
 </div>
-<p class="small">현재는 코칭 화면과 음성 안내가 연결된 프로토타입입니다. 실제 동작별 자세 분석·잘못된 컵 배열 판정은 영상 분석 AI 모델을 연결한 뒤 제공할 수 있습니다.</p>
-</section>
 
-<section class="card">
-<label>5. 기록</label>
-<div id="latest" class="muted">아직 기록이 없습니다.</div>
-<ol id="logs"></ol>
-<div class="row"><button class="soft" id="csv">기록 CSV 저장</button><button class="danger" id="clear">기록 삭제</button></div>
-</section>
+<div class="panel">
+<h3>경기 영상</h3>
+<button onclick="startRecording()">녹화 시작</button>
+<button class="stop" onclick="stopRecording()">녹화 종료</button>
+<br>
+<small id="recordStatus">녹화 대기 중</small>
+</div>
 
-<section class="card">
-<label>개발 단계 및 정확도 안내</label>
-<ul class="small">
-<li>현재 구현: 종목 수동 선택, 카메라 연결, 영상 녹화, 임시 움직임 기반 타이머, 경기 후 피드백 문구와 음성 읽기.</li>
-<li>다음 구현: 손·컵 위치 추적, 컵 배열 및 단계 인식, 3-3-3·3-6-3·사이클별 완료 판정.</li>
-<li>정확한 공식 기록을 목표로 하려면 프레임률과 지연을 측정하고 기준 타이머와 반복 비교해야 합니다. 0.001초 정확도를 보장하지 않습니다.</li>
-</ul>
-<div class="warn"><b>중요:</b> 이 버전은 AI가 실제 영상을 이해해 기술을 평가하는 완성품이 아닙니다. 녹화와 코칭 전달 기능을 먼저 연결한 개발용 뼈대이며, 영상 인식 모델을 붙이기 전에는 코칭 문구가 예시 수준입니다.</div>
-</section>
-<canvas id="cv" width="160" height="120" hidden></canvas>
-</main>
+<div class="panel">
+<h3>AI 코치</h3>
+<p id="coach">실제 컵 인식 AI 모델 연결 대기 중</p>
+<small>현재 버전은 실제 영상 AI 분석을 수행하지 않습니다.</small>
+</div>
+
+<div class="panel">
+<h3>기록 저장</h3>
+<button onclick="saveRecord()">기록 저장</button>
+<button onclick="showRecords()">기록 보기</button>
+<div id="records"></div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id);
-const live=$('live'), replay=$('replay'), cv=$('cv'), cx=cv.getContext('2d',{willReadFrequently:true});
-let stream=null, recorder=null, chunks=[], raf=0, prev=null, armed=false, running=false, startAt=0, lastMotion=0, records=[], clipUrl=null, finalText='';
-const now=()=>performance.now(), fmt=n=>(n/1000).toFixed(3);
-function status(s){$('status').textContent=s}
-function say(text){if(!('speechSynthesis'in window)){alert('이 브라우저는 음성 읽기를 지원하지 않습니다.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=1; speechSynthesis.speak(u)}
-function clock(){if(!running)return;$('clock').textContent=fmt(now()-startAt);raf=requestAnimationFrame(clock)}
-function beginRecording(){
- chunks=[];
- const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
- try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
- recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
- recorder.onstop=()=>{if(chunks.length){if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType||'video/webm'}));replay.src=clipUrl;replay.hidden=false}};
- recorder.start(200);
- }catch(e){recorder=null;console.warn(e)}
-}
-function stopRecording(){if(recorder&&recorder.state!=='inactive')recorder.stop()}
-async function connect(){
+let stream=null;
+let recorder=null;
+let chunks=[];
+let startTime=0;
+let elapsed=0;
+let running=false;
+let animation=null;
+let currentBlob=null;
+
+const camera=document.getElementById("camera");
+const timeDisplay=document.getElementById("time");
+
+async function connectCamera(){
  try{
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  live.srcObject=stream;await live.play();$('camera').disabled=true;$('cameraOff').disabled=false;$('arm').disabled=false;status('카메라 연결 완료. 구도를 확인하세요.');prev=null;raf=requestAnimationFrame(sample);
- }catch(e){alert('카메라 연결에 실패했습니다. HTTPS 페이지인지, Chrome 카메라 권한이 허용됐는지 확인하세요.\\n'+e.message)}
-}
-function sample(){
- if(!stream||live.readyState<2){raf=requestAnimationFrame(sample);return}
- cx.drawImage(live,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height).data;let ratio=0;
- if(prev){let changed=0,total=0;for(let i=0;i<d.length;i+=16){const v=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2]);if(v>55)changed++;total++}ratio=changed/total*100;
-  if(armed&&!running&&ratio>18){running=true;startAt=now();lastMotion=now();status('움직임 감지 — 측정 중');beginRecording();clock()}
-  if(running){if(ratio>11)lastMotion=now();if(now()-lastMotion>1500)finish()}
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:"user",
+    width:{ideal:1280},
+    height:{ideal:720}
+   },
+   audio:false
+  });
+  camera.srcObject=stream;
+ }catch(e){
+  alert("카메라 연결 실패: 권한과 브라우저 설정을 확인해 주세요.");
  }
- prev=new Uint8ClampedArray(d);raf=requestAnimationFrame(sample);
 }
-function finish(){
- if(!running)return;running=false;armed=false;cancelAnimationFrame(raf);const elapsed=now()-startAt;stopRecording();
- $('clock').textContent=fmt(elapsed);status('임시 측정 종료');$('arm').disabled=!stream;$('arm').textContent='측정 대기 시작';
- const event=$('event').value;records.unshift({event,elapsed,date:new Date().toLocaleString('ko-KR')});
- $('latest').textContent=`최근 기록: ${event} · ${fmt(elapsed)}초`;
- const li=document.createElement('li');li.textContent=`${event} · ${fmt(elapsed)}초 · ${records[0].date}`;$('logs').prepend(li);
- finalText=`${event} 경기 영상 검토 안내입니다. 측정된 시간은 ${fmt(elapsed)}초입니다. 현재 개발 버전에서는 컵 배열과 동작 순서를 자동 판독하지 못하므로, 이 기록을 공식 기록으로 사용하지 마세요. 다음 단계에서는 영상에서 손의 이동, 컵을 쌓고 내리는 순서, 마지막 컵 배열을 분석해 구체적인 코칭을 제공하도록 연결할 예정입니다.`;
- $('feedback').textContent=finalText;$('speak').disabled=false;$('again').disabled=false;
+
+function disconnectCamera(){
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
+ }
+ camera.srcObject=null;
 }
-$('camera').onclick=connect;
-$('cameraOff').onclick=()=>{if(running)finish();stream?.getTracks().forEach(t=>t.stop());stream=null;live.srcObject=null;cancelAnimationFrame(raf);$('camera').disabled=false;$('cameraOff').disabled=true;$('arm').disabled=true;status('카메라가 꺼졌습니다')};
-$('arm').onclick=()=>{if(!stream)return;armed=true;running=false;prev=null;$('clock').textContent='0.000';$('arm').disabled=true;status('대기 중 — 스태킹을 시작하세요')};
-$('reset').onclick=()=>{if(running){running=false;stopRecording()}armed=false;$('clock').textContent='0.000';$('arm').disabled=!stream;$('arm').textContent='측정 대기 시작';status('초기화했습니다')};
-$('event').onchange=()=>{$('rule').textContent=$('event').value+' 종목을 선택했습니다. 이 종목의 실제 완료 판정은 컵 배열 인식 AI가 연결되어야 작동합니다.'};
-$('speak').onclick=()=>say(finalText);
-$('again').onclick=()=>{replay.hidden=true;replay.removeAttribute('src');$('feedback').textContent='다음 경기를 촬영할 준비가 됐습니다.';$('speak').disabled=true;$('again').disabled=true;$('arm').disabled=!stream;$('arm').textContent='측정 대기 시작';$('clock').textContent='0.000';status('새 경기 준비 완료')};
-$('clear').onclick=()=>{if(confirm('기록을 모두 삭제할까요?')){records=[];$('logs').innerHTML='';$('latest').textContent='아직 기록이 없습니다.'}};
-$('csv').onclick=()=>{if(!records.length){alert('기록이 없습니다.');return}const data=[['종목','초','날짜'],...records.map(r=>[r.event,fmt(r.elapsed),r.date])];const csv='\uFEFF'+data.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='스포츠스태킹기록.csv';a.click();URL.revokeObjectURL(a.href)};
-if(!navigator.mediaDevices?.getUserMedia){status('카메라 기능은 HTTPS로 열린 최신 Chrome에서 사용하세요.')}
-</script></body></html>
+
+function updateTime(){
+ if(!running)return;
+ elapsed=performance.now()-startTime;
+ timeDisplay.textContent=(elapsed/1000).toFixed(3)+"초";
+ animation=requestAnimationFrame(updateTime);
+}
+
+function startTimer(){
+ if(running)return;
+ elapsed=0;
+ startTime=performance.now();
+ running=true;
+ updateTime();
+}
+
+function stopTimer(){
+ if(!running)return;
+ elapsed=performance.now()-startTime;
+ running=false;
+ cancelAnimationFrame(animation);
+ timeDisplay.textContent=(elapsed/1000).toFixed(3)+"초";
+}
+
+function resetTimer(){
+ stopTimer();
+ elapsed=0;
+ timeDisplay.textContent="0.000초";
+}
+
+function startRecording(){
+ if(!stream){
+  alert("먼저 카메라를 연결해 주세요.");
+  return;
+ }
+ if(!window.MediaRecorder){
+  alert("이 브라우저는 영상 녹화를 지원하지 않습니다.");
+  return;
+ }
+ chunks=[];
+ let options={};
+ if(MediaRecorder.isTypeSupported("video/webm;codecs=vp8")){
+  options.mimeType="video/webm;codecs=vp8";
+ }
+ try{
+  recorder=new MediaRecorder(stream,options);
+  recorder.ondataavailable=e=>{
+   if(e.data.size>0)chunks.push(e.data);
+  };
+  recorder.onstop=()=>{
+   currentBlob=new Blob(chunks,{type:"video/webm"});
+   let url=URL.createObjectURL(currentBlob);
+   let a=document.createElement("a");
+   a.href=url;
+   a.download="stacking-"+Date.now()+".webm";
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),10000);
+   document.getElementById("recordStatus").textContent=
+    "영상 파일을 기기에 저장했습니다.";
+  };
+  recorder.start();
+  document.getElementById("recordStatus").textContent="녹화 중";
+ }catch(e){
+  alert("녹화를 시작할 수 없습니다.");
+ }
+}
+
+function stopRecording(){
+ if(recorder && recorder.state==="recording"){
+  recorder.stop();
+ }
+}
+
+function saveRecord(){
+ let records=JSON.parse(localStorage.getItem("stackRecords")||"[]");
+ records.push({
+  event:document.getElementById("event").value,
+  time:(elapsed/1000).toFixed(3),
+  date:new Date().toLocaleString("ko-KR")
+ });
+ localStorage.setItem("stackRecords",JSON.stringify(records));
+ alert("이 태블릿에 기록을 저장했습니다.");
+}
+
+function showRecords(){
+ let records=JSON.parse(localStorage.getItem("stackRecords")||"[]");
+ document.getElementById("records").innerHTML=
+ records.map(r=>
+  "<p>"+r.event+" / "+r.time+"초 / "+r.date+"</p>"
+ ).join("")||"저장된 기록이 없습니다.";
+}
+
+window.addEventListener("pagehide",disconnectCamera);
+</script>
+</body>
+</html>
